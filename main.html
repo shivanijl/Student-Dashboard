@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  background: linear-gradient(135deg, #74ebd5, #9face6);
+}
+header {
+  padding: 15px;
+  text-align: center;
+  color: white;
+  font-size: 24px;
+}
+.container { padding: 20px; }
+input {
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+}
+button {
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 5px;
+  transition: transform 0.2s, opacity 0.2s;
+}
+button:hover { transform: scale(1.1); opacity: 0.9; }
+.add-btn { background: #4CAF50; color: white; }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+.card {
+  background: white;
+  padding: 15px;
+  border-radius: 15px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  text-align: center;
+  animation: fadeIn 0.4s ease;
+}
+.points {
+  font-size: 22px;
+  margin: 10px 0;
+  transition: transform 0.3s;
+}
+.points.animate { transform: scale(1.3); }
+.add { background: green; color: white; }
+.remove { background: red; color: white; }
+.reset { background: gray; color: white; }
+.delete { background: black; color: white; }
+.leaderboard {
+  margin-top: 30px;
+  background: white;
+  padding: 15px;
+  border-radius: 15px;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+<header>⭐ Student Behavior Dashboard</header>
+<div class="container">
+  <input id="studentName" placeholder="Enter student name">
+  <button class="add-btn" onclick="addStudent()">Add Student</button>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="leaderboard">
+    <h3>🏆 Leaderboard</h3>
+    <ul id="leaderboardList"></ul>
+  </div>
+</div>
+
+<script>
+let students = JSON.parse(localStorage.getItem('students')) || [];
+
+// Sound effects
+const addSound = new Audio("https://www.soundjay.com/buttons/sounds/button-09.mp3");
+const removeSound = new Audio("https://www.soundjay.com/buttons/sounds/button-10.mp3");
+
+function save() {
+  localStorage.setItem('students', JSON.stringify(students));
+}
+
+function addStudent() {
+  const name = document.getElementById('studentName').value;
+  if (!name) return;
+
+  students.push({ id: Date.now(), name, points: 0 });
+  document.getElementById('studentName').value = '';
+  save();
+  renderStudents();
+}
+
+function updatePoints(id, value) {
+  const student = students.find(s => s.id === id);
+  student.points += value;
+
+  if (value > 0) addSound.play();
+  else removeSound.play();
+
+  save();
+  renderStudents(id);
+}
+
+function resetPoints(id) {
+  const student = students.find(s => s.id === id);
+  student.points = 0;
+  save();
+  renderStudents();
+}
+
+function deleteStudent(id) {
+  students = students.filter(s => s.id !== id);
+  save();
+  renderStudents();
+}
+
+function renderStudents(animatedId=null) {
+  const container = document.getElementById('cards');
+  container.innerHTML = '';
+
+  students.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    card.innerHTML = `
+      <h3>${s.name}</h3>
+      <div class="points ${animatedId===s.id ? 'animate' : ''}">⭐ ${s.points}</div>
+      <button class="add" onclick="updatePoints(${s.id}, 1)">+ Star</button>
+      <button class="remove" onclick="updatePoints(${s.id}, -1)">- Star</button>
+      <button class="reset" onclick="resetPoints(${s.id})">Reset</button>
+      <button class="delete" onclick="deleteStudent(${s.id})">Remove Student</button>
+    `;
+
+    container.appendChild(card);
+  });
+
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const list = document.getElementById('leaderboardList');
+  list.innerHTML = '';
+
+  const sorted = [...students].sort((a,b) => b.points - a.points);
+
+  sorted.forEach(s => {
+    const li = document.createElement('li');
+    li.textContent = `${s.name} - ⭐ ${s.points}`;
+    list.appendChild(li);
+  });
+}
+
+// Load saved data on startup (no reset)
+window.onload = () => {
+  renderStudents();
+};
+</script>
+</body>
+</html>
